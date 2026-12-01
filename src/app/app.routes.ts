@@ -74,6 +74,13 @@ export const routes: Routes = [
             (m) => m.PROFESOR_ROUTES
           ),
       },
+      {
+        path: 'estadisticas-certificados',
+        loadChildren: () =>
+          import('./pages/estadisticas-certificados/estadisticas-certificados.route').then(
+            (m) => m.ESTADISTICAS_CERTIFICADOS_ROUTES
+          ),
+      },
     ],
   },
   {
