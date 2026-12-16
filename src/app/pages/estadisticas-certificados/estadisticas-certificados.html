@@ -1,118 +1,121 @@
 <div class="flex flex-column gap-4">
-  <div>
-    <h2 class="m-0 text-900">Estadísticas de certificados</h2>
-    <p class="mt-2 mb-0 text-600">
-      Avance de los alumnos, puntajes y certificados emitidos en la plataforma.
-    </p>
+  <div class="flex justify-content-between align-items-start flex-wrap gap-3">
+    <div>
+      <h2 class="m-0 text-900">Dashboard de certificaciones</h2>
+      <p class="mt-2 mb-0 text-600">
+        Avance de los alumnos y certificados emitidos en la plataforma.
+      </p>
+    </div>
+    <div class="flex gap-2">
+      <button
+        type="button"
+        pButton
+        icon="pi pi-refresh"
+        label="Actualizar"
+        [outlined]="true"
+        [loading]="cargando"
+        (click)="cargar()"
+      ></button>
+      <button
+        type="button"
+        pButton
+        icon="pi pi-list"
+        label="Gestionar certificados"
+        routerLink="/certificaciones"
+      ></button>
+    </div>
   </div>
 
-  <div class="grid">
-    @for (tarjeta of tarjetas; track tarjeta.titulo) {
-      <div class="col-12 md:col-6 xl:col-3">
-        <div class="surface-card shadow-2 border-round p-4 h-full">
-          <div class="flex align-items-center justify-content-between mb-3">
-            <span class="text-500 font-medium">{{ tarjeta.titulo }}</span>
-            <i [class]="tarjeta.icono + ' text-2xl ' + tarjeta.color"></i>
+  @if (error) {
+    <div class="border-2 border-red-300 bg-red-50 border-round-lg p-3 flex gap-3 align-items-center">
+      <i class="pi pi-exclamation-triangle text-red-600 text-2xl"></i>
+      <div class="font-bold text-red-700">{{ error }}</div>
+    </div>
+  }
+
+  @if (cargando && !resumen) {
+    <div class="text-600 py-5 text-center">Cargando...</div>
+  }
+
+  @if (resumen) {
+    <div class="grid">
+      @for (tarjeta of tarjetas; track tarjeta.titulo) {
+        <div class="col-12 md:col-6 xl:col-3">
+          <div class="surface-card shadow-2 border-round p-4 h-full">
+            <div class="flex align-items-center justify-content-between mb-3">
+              <span class="text-500 font-medium">{{ tarjeta.titulo }}</span>
+              <i [class]="tarjeta.icono + ' text-2xl ' + tarjeta.color"></i>
+            </div>
+            <span class="block text-900 font-bold text-4xl">{{ tarjeta.valor }}</span>
+            @if (tarjeta.nota) {
+              <span class="block text-500 text-sm mt-2">{{ tarjeta.nota }}</span>
+            }
           </div>
-          <span class="block text-900 font-bold text-4xl">{{ tarjeta.valor }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="grid">
+      <div class="col-12 lg:col-5">
+        <div class="surface-card shadow-2 border-round p-4 h-full">
+          <h3 class="mt-0 mb-1 text-900">Estado de los cursos</h3>
+          <p class="mt-0 mb-4 text-600 text-sm">
+            Cursos iniciados por los alumnos. Aprobados y reprobados: pendiente del módulo de exámenes.
+          </p>
+          <p-chart type="doughnut" [data]="estadoCursosData" [options]="estadoCursosOptions" height="300px" />
         </div>
       </div>
-    }
-  </div>
 
-  <div class="grid">
-    <div class="col-12 lg:col-5">
-      <div class="surface-card shadow-2 border-round p-4 h-full">
-        <h3 class="mt-0 mb-1 text-900">Estado de los cursos</h3>
-        <p class="mt-0 mb-4 text-600 text-sm">Inscripciones según su resultado</p>
-        <p-chart
-          type="doughnut"
-          [data]="estadoCursosData"
-          [options]="estadoCursosOptions"
-          height="300px"
-        />
+      <div class="col-12 lg:col-7">
+        <div class="surface-card shadow-2 border-round p-4 h-full">
+          <h3 class="mt-0 mb-1 text-900">Avance promedio por curso</h3>
+          <p class="mt-0 mb-4 text-600 text-sm">Los cursos con más alumnos, con su porcentaje de avance promedio</p>
+          @if (resumen.progreso.avancePorCurso.length > 0) {
+            <p-chart type="bar" [data]="avanceCursosData" [options]="avanceCursosOptions" height="300px" />
+          } @else {
+            <div class="text-600 text-center py-6">Todavía no hay avance registrado.</div>
+          }
+        </div>
       </div>
     </div>
 
-    <div class="col-12 lg:col-7">
-      <div class="surface-card shadow-2 border-round p-4 h-full">
-        <h3 class="mt-0 mb-1 text-900">Avance promedio por curso</h3>
-        <p class="mt-0 mb-4 text-600 text-sm">Porcentaje de avance promedio de los alumnos</p>
-        <p-chart
-          type="bar"
-          [data]="avanceCursosData"
-          [options]="avanceCursosOptions"
-          height="300px"
-        />
-      </div>
-    </div>
-  </div>
-
-  <div class="grid">
-    <div class="col-12">
-      <div class="surface-card shadow-2 border-round p-4">
-        <h3 class="mt-0 mb-1 text-900">Puntaje promedio por curso</h3>
-        <p class="mt-0 mb-4 text-600 text-sm">
-          En verde, los cursos con promedio aprobatorio; en rojo, los que están por debajo del mínimo
-        </p>
-        <p-chart
-          type="bar"
-          [data]="puntajeCursosData"
-          [options]="puntajeCursosOptions"
-          height="320px"
-        />
-      </div>
-    </div>
-  </div>
-
-  <div class="grid">
-    <div class="col-12 lg:col-4">
-      <div class="surface-card shadow-2 border-round p-4 h-full">
-        <h3 class="mt-0 mb-1 text-900">Certificados por tipo</h3>
-        <p class="mt-0 mb-4 text-600 text-sm">Distribución de los certificados emitidos</p>
-        <p-chart
-          type="pie"
-          [data]="certificadosTipoData"
-          [options]="certificadosTipoOptions"
-          height="300px"
-        />
+    <div class="grid">
+      <div class="col-12">
+        <div class="surface-card shadow-2 border-round p-4">
+          <h3 class="mt-0 mb-1 text-900">Puntaje promedio por curso</h3>
+          <p class="mt-0 mb-4 text-600 text-sm">Mínimo para aprobar: 70 %</p>
+          <div class="border-2 border-dashed border-300 border-round p-5 text-center text-600">
+            <i class="pi pi-clock text-3xl mb-2"></i>
+            <div class="font-medium">{{ notaExamenes }}</div>
+            <div class="text-sm mt-1">Este gráfico se completa cuando los cursos tengan exámenes con puntaje.</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="col-12 lg:col-8">
-      <div class="surface-card shadow-2 border-round p-4 h-full">
-        <h3 class="mt-0 mb-4 text-900">Últimos certificados emitidos</h3>
-        <p-table
-          [value]="dashboard.certificadosRecientes"
-          [tableStyle]="{ 'min-width': '44rem' }"
-        >
-          <ng-template #header>
-            <tr>
-              <th>Código</th>
-              <th>Titular</th>
-              <th>Curso</th>
-              <th>Tipo</th>
-              <th>Emisión</th>
-              <th>Estado</th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-certificado>
-            <tr>
-              <td class="font-medium">{{ certificado.codigo }}</td>
-              <td>{{ certificado.titular }}</td>
-              <td>{{ certificado.curso }}</td>
-              <td>{{ etiquetaTipo(certificado.tipo) }}</td>
-              <td>{{ certificado.fechaEmision | date: 'dd/MM/yyyy' : 'UTC' }}</td>
-              <td>
-                <p-tag
-                  [value]="estiloEstado(certificado.estado).texto"
-                  [severity]="estiloEstado(certificado.estado).severidad"
-                />
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
+    <div class="grid">
+      <div class="col-12 lg:col-5">
+        <div class="surface-card shadow-2 border-round p-4 h-full">
+          <h3 class="mt-0 mb-1 text-900">Certificados por tipo</h3>
+          <p class="mt-0 mb-4 text-600 text-sm">Certificados vigentes</p>
+          @if (resumen.certificados.porTipo.length > 0) {
+            <p-chart type="pie" [data]="certificadosTipoData" [options]="certificadosTipoOptions" height="300px" />
+          } @else {
+            <div class="text-600 text-center py-6">Todavía no hay certificados emitidos.</div>
+          }
+        </div>
+      </div>
+
+      <div class="col-12 lg:col-7">
+        <div class="surface-card shadow-2 border-round p-4 h-full">
+          <h3 class="mt-0 mb-1 text-900">Registro en blockchain</h3>
+          <p class="mt-0 mb-4 text-600 text-sm">
+            Estado en Polygon de todos los certificados ({{ resumen.certificados.total }}). Los fallidos se reintentan
+            desde Gestionar certificados.
+          </p>
+          <p-chart type="bar" [data]="blockchainData" [options]="blockchainOptions" height="300px" />
+        </div>
       </div>
     </div>
-  </div>
+  }
 </div>

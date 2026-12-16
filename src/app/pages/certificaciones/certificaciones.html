@@ -1,0 +1,482 @@
+<p-toast></p-toast>
+
+<div class="flex justify-content-between flex-wrap">
+  <div class="flex align-items-center mb-3 md:mb-0">
+    <div class="text-900 font-bold text-3xl">CERTIFICACIONES</div>
+    <p-badge
+      [value]="total"
+      class="ml-3 bg-gray-200 text-gray-900 p-0 border-circle"
+    ></p-badge>
+  </div>
+  <button
+    type="button"
+    pButton
+    icon="pi pi-refresh"
+    label="Actualizar"
+    [outlined]="true"
+    [loading]="cargando"
+    (click)="buscar()"
+  ></button>
+</div>
+<p class="text-600 text-xl">
+  Certificados emitidos en la plataforma: búscalos, revisa su registro en blockchain y anúlalos o reemítelos
+</p>
+<p-divider class="w-full"></p-divider>
+
+<!-- Filtros -->
+<div class="flex flex-wrap gap-3 align-items-center mb-4">
+  <p-iconField>
+    <p-inputIcon styleClass="pi pi-search" />
+    <input
+      pInputText
+      type="text"
+      class="w-22rem"
+      placeholder="Buscar titular, código, curso o id de usuario..."
+      [(ngModel)]="busqueda"
+      (keyup.enter)="filtrar()"
+    />
+  </p-iconField>
+
+  <p-select
+    [options]="tipoOpciones"
+    [(ngModel)]="tipo"
+    placeholder="Tipo"
+    optionLabel="label"
+    optionValue="value"
+    [showClear]="true"
+    class="w-10rem"
+    appendTo="body"
+    (onChange)="filtrar()"
+  ></p-select>
+
+  <p-select
+    [options]="estadoOpciones"
+    [(ngModel)]="estado"
+    placeholder="Estado"
+    optionLabel="label"
+    optionValue="value"
+    [showClear]="true"
+    class="w-10rem"
+    appendTo="body"
+    (onChange)="filtrar()"
+  ></p-select>
+
+  <p-select
+    [options]="blockchainOpciones"
+    [(ngModel)]="estadoBlockchain"
+    placeholder="Blockchain"
+    optionLabel="label"
+    optionValue="value"
+    [showClear]="true"
+    class="w-11rem"
+    appendTo="body"
+    (onChange)="filtrar()"
+  ></p-select>
+
+  <input
+    pInputText
+    type="date"
+    class="w-10rem"
+    title="Emitidos desde"
+    [(ngModel)]="desde"
+    (change)="filtrar()"
+  />
+
+  <input
+    pInputText
+    type="date"
+    class="w-10rem"
+    title="Emitidos hasta"
+    [(ngModel)]="hasta"
+    (change)="filtrar()"
+  />
+
+  <button
+    type="button"
+    pButton
+    class="boton-buscar"
+    label="Buscar"
+    (click)="filtrar()"
+  ></button>
+
+  <span
+    tabindex="0"
+    class="cursor-pointer flex align-items-center text-900"
+    (click)="limpiarFiltros()"
+    (keyup.enter)="limpiarFiltros()"
+  >Limpiar Todo</span>
+</div>
+
+<!-- Aviso de conexión: se muestra tal cual lo que responde el backend -->
+@if (errorConexion) {
+  <div class="border-2 border-red-300 bg-red-50 border-round-lg p-3 mb-4 flex gap-3 align-items-start">
+    <i class="pi pi-exclamation-triangle text-red-600 text-2xl mt-1"></i>
+    <div>
+      <div class="font-bold text-red-700">{{ errorConexion }}</div>
+      @if (detalleTecnico) {
+        <div class="text-red-600 text-sm mt-1">{{ detalleTecnico }}</div>
+      }
+    </div>
+  </div>
+}
+
+<p-table
+  [value]="certificados"
+  dataKey="id"
+  [rows]="limite"
+  [totalRecords]="total"
+  [rowsPerPageOptions]="[10, 25, 50]"
+  [loading]="cargando"
+  [paginator]="true"
+  [lazy]="true"
+  (onPage)="cambiarPagina($event)"
+  [tableStyle]="{ 'min-width': '70rem' }"
+  showGridlines
+>
+  <ng-template #header>
+    <tr>
+      <th class="w-12rem">Código</th>
+      <th class="w-14rem">Titular</th>
+      <th class="w-14rem">Curso</th>
+      <th class="w-7rem">Tipo</th>
+      <th class="w-8rem">Emisión</th>
+      <th class="w-8rem">Estado</th>
+      <th class="w-9rem">Blockchain</th>
+      <th class="w-12rem">Acciones</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-c>
+    <tr>
+      <td class="font-bold">{{ c.codigoCertificado }}</td>
+      <td>{{ c.nombreTitular }}</td>
+      <td>{{ c.nombreCurso }}</td>
+      <td>{{ etiquetaTipo(c.tipoCertificacion) }}</td>
+      <td>{{ c.fechaEmision | date: 'd MMM y' }}</td>
+      <td>
+        <p-tag [value]="etiquetaEstado(c.estado)" [severity]="severidadEstado(c.estado)"></p-tag>
+      </td>
+      <td>
+        <div class="flex align-items-center gap-2">
+          <p-tag
+            [value]="etiquetaBlockchain(c)"
+            [severity]="severidadBlockchain(c)"
+          ></p-tag>
+          @if (c.blockchain.urlToken) {
+            <a [href]="c.blockchain.urlToken" target="_blank" rel="noopener" pTooltip="Ver en Polygonscan">
+              <i class="pi pi-external-link text-600"></i>
+            </a>
+          }
+        </div>
+      </td>
+      <td>
+        <div class="flex gap-1">
+          <button
+            type="button"
+            pButton
+            icon="pi pi-eye"
+            [text]="true"
+            [rounded]="true"
+            pTooltip="Ver detalle"
+            (click)="verDetalle(c)"
+          ></button>
+          <button
+            type="button"
+            pButton
+            icon="pi pi-file-pdf"
+            [text]="true"
+            [rounded]="true"
+            pTooltip="Ver PDF"
+            [disabled]="c.estado === 'ANULADA' || descargando"
+            (click)="descargarPdf(c)"
+          ></button>
+          @if (c.acciones.anular) {
+            <button
+              type="button"
+              pButton
+              icon="pi pi-ban"
+              severity="danger"
+              [text]="true"
+              [rounded]="true"
+              pTooltip="Anular"
+              (click)="abrirAccion('anular', c)"
+            ></button>
+          }
+          @if (c.acciones.reemitir) {
+            <button
+              type="button"
+              pButton
+              icon="pi pi-replay"
+              severity="warn"
+              [text]="true"
+              [rounded]="true"
+              pTooltip="Reeditar"
+              (click)="abrirAccion('reemitir', c)"
+            ></button>
+          }
+          @if (c.acciones.reintentar) {
+            <button
+              type="button"
+              pButton
+              icon="pi pi-sync"
+              severity="info"
+              [text]="true"
+              [rounded]="true"
+              pTooltip="Reintentar en blockchain (registro o revocación)"
+              (click)="reintentar(c)"
+            ></button>
+          }
+        </div>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="8" class="text-center text-600 py-5">
+        @if (!errorConexion && !cargando) {
+          Sin resultados para estos filtros.
+        }
+        @if (cargando) {
+          Buscando...
+        }
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<!-- Detalle -->
+<p-dialog
+  header="Detalle del certificado"
+  [(visible)]="detalleVisible"
+  [modal]="true"
+  [style]="{ width: '42rem' }"
+  [draggable]="false"
+>
+  @if (seleccionado; as c) {
+    <div class="flex flex-column gap-3">
+      <div>
+        <div class="font-bold text-xl">{{ c.codigoCertificado }}</div>
+        <div class="text-600">Emitido el {{ c.fechaEmision | date: 'd MMM y, h:mm a' }}</div>
+      </div>
+
+      <div class="grid">
+        <div class="col-6 flex flex-column gap-1">
+          <span class="font-medium">Titular</span>
+          <span>{{ c.nombreTitular }}</span>
+        </div>
+        <div class="col-6 flex flex-column gap-1">
+          <span class="font-medium">Curso</span>
+          <span>{{ c.nombreCurso }}</span>
+        </div>
+        <div class="col-6 flex flex-column gap-1">
+          <span class="font-medium">Tipo</span>
+          <span>{{ etiquetaTipo(c.tipoCertificacion) }}</span>
+        </div>
+        <div class="col-6 flex flex-column gap-1">
+          <span class="font-medium">Usuario</span>
+          <span>
+            Padre #{{ c.idUsuario }}
+            @if (c.idCuentaAsociada) { · cuenta asociada #{{ c.idCuentaAsociada }} }
+          </span>
+        </div>
+      </div>
+
+      <div class="flex gap-3 align-items-center">
+        <p-tag [value]="etiquetaEstado(c.estado)" [severity]="severidadEstado(c.estado)"></p-tag>
+        <p-tag
+          [value]="'Blockchain: ' + etiquetaBlockchain(c)"
+          [severity]="severidadBlockchain(c)"
+        ></p-tag>
+        @if (c.fueReemitido) {
+          <p-tag value="Reemitido" severity="secondary"></p-tag>
+        }
+      </div>
+
+      @if (c.estado === 'ANULADA') {
+        <div class="border-1 border-300 border-round p-2 text-sm">
+          <div class="font-medium">Anulado el {{ c.fechaAnulacion | date: 'd MMM y, h:mm a' }}</div>
+          <div class="text-700">Motivo: {{ c.motivoAnulacion ?? '—' }}</div>
+        </div>
+      }
+
+      @if (c.blockchain.error) {
+        <div class="border-1 border-red-200 bg-red-50 border-round p-2 text-sm text-red-700">
+          Último error en blockchain: {{ c.blockchain.error }}
+        </div>
+      }
+
+      <div class="flex flex-column gap-1">
+        <span class="font-medium">Polygon</span>
+        @if (c.blockchain.tokenId) {
+          <span class="text-sm">Token #{{ c.blockchain.tokenId }} · registrado el {{ c.blockchain.fechaRegistro | date: 'd MMM y, h:mm a' }}</span>
+        } @else {
+          <span class="text-sm text-600">Todavía sin token.</span>
+        }
+        <div class="flex flex-wrap gap-3 text-sm">
+          @if (c.blockchain.urlToken) {
+            <a [href]="c.blockchain.urlToken" target="_blank" rel="noopener">Ver token</a>
+          }
+          @if (c.blockchain.urlTransaccion) {
+            <a [href]="c.blockchain.urlTransaccion" target="_blank" rel="noopener">Transacción de registro</a>
+          }
+          @if (c.blockchain.urlRevocacion) {
+            <a [href]="c.blockchain.urlRevocacion" target="_blank" rel="noopener">Transacción de revocación</a>
+          }
+        </div>
+      </div>
+
+      <p-divider></p-divider>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          pButton
+          icon="pi pi-file-pdf"
+          label="Ver PDF"
+          [outlined]="true"
+          [loading]="descargando"
+          [disabled]="c.estado === 'ANULADA'"
+          (click)="descargarPdf(c)"
+        ></button>
+        @if (c.acciones.anular) {
+          <button
+            type="button"
+            pButton
+            icon="pi pi-ban"
+            label="Anular"
+            severity="danger"
+            [outlined]="true"
+            (click)="abrirAccion('anular', c)"
+          ></button>
+        }
+        @if (c.acciones.reemitir) {
+          <button
+            type="button"
+            pButton
+            icon="pi pi-replay"
+            label="Reeditar"
+            severity="warn"
+            [outlined]="true"
+            (click)="abrirAccion('reemitir', c)"
+          ></button>
+        }
+        @if (c.acciones.reintentar) {
+          <button
+            type="button"
+            pButton
+            icon="pi pi-sync"
+            label="Reintentar en blockchain"
+            severity="info"
+            [outlined]="true"
+            (click)="reintentar(c)"
+          ></button>
+        }
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- Anular / reemitir: cada uno explica qué pasa antes de confirmar -->
+<p-dialog
+  [header]="accion === 'anular' ? 'Anular certificado' : 'Reeditar certificado'"
+  [(visible)]="accionVisible"
+  [modal]="true"
+  [style]="{ width: '36rem' }"
+  [draggable]="false"
+  [closable]="!enviando"
+>
+  @if (seleccionado; as c) {
+    <div class="flex flex-column gap-3">
+      <div class="text-700">
+        <span class="font-bold">{{ c.codigoCertificado }}</span> · {{ c.nombreTitular }} · {{ c.nombreCurso }}
+      </div>
+
+      @if (accion === 'anular') {
+        <div class="border-1 border-red-200 bg-red-50 border-round p-3 text-sm flex flex-column gap-2">
+          <div class="font-bold text-red-700">¿Qué pasa al anular?</div>
+          <ul class="m-0 pl-4 flex flex-column gap-1 text-900">
+            <li>Este certificado <b>deja de ser válido</b>: al validarlo o escanear su QR, sale como anulado.</li>
+            <li>En blockchain su token queda marcado como revocado (no se borra).</li>
+            <li><b>No se crea un certificado nuevo.</b> El usuario puede volver a emitirlo desde la plataforma.</li>
+          </ul>
+          <div class="text-700">
+            <b>Úsalo cuando</b> el certificado no corresponde: se emitió por error, hubo un reembolso, etc.
+          </div>
+          @if (c.acciones.reemitir) {
+            <div class="text-700">
+              <i class="pi pi-info-circle mr-1"></i>Si solo hay que corregir el nombre, usa <b>Reeditar</b>.
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="border-1 border-yellow-300 bg-yellow-50 border-round p-3 text-sm flex flex-column gap-2">
+          <div class="font-bold text-yellow-900">¿Qué pasa al reeditar?</div>
+          <ul class="m-0 pl-4 flex flex-column gap-1 text-900">
+            <li>Se crea un <b>certificado nuevo</b> para la misma persona y el mismo curso, con un código nuevo.</li>
+            <li>Puedes corregir el nombre abajo; si lo dejas vacío, se mantiene el actual.</li>
+            <li>Este certificado ({{ c.codigoCertificado }}) queda <b>anulado</b> y el nuevo lo reemplaza.</li>
+            <li>En blockchain se hace todo en una sola operación.</li>
+          </ul>
+          <div class="text-700">
+            <b>Úsalo cuando</b> el certificado sí corresponde pero tiene un error, por ejemplo el nombre mal escrito.
+          </div>
+        </div>
+
+        <div class="flex flex-column gap-1">
+          <label for="nombreCorregido" class="font-medium">Nombre corregido (opcional)</label>
+          <input
+            id="nombreCorregido"
+            pInputText
+            type="text"
+            maxlength="150"
+            [placeholder]="c.nombreTitular"
+            [(ngModel)]="nombreCorregido"
+          />
+        </div>
+        <div class="flex flex-column gap-1">
+          <label for="notaCorregida" class="font-medium">Editar nota (opcional)</label>
+          <input
+            id="notaCorregida"
+            pInputText
+            type="text"
+            maxlength="10"
+            [(ngModel)]="notaCorregida"
+          />
+          <small class="text-600">Todavía no se guarda: falta el módulo de exámenes.</small>
+        </div>
+      }
+
+      <div class="flex flex-column gap-1">
+        <label for="motivo" class="font-medium">Motivo</label>
+        <textarea
+          id="motivo"
+          pTextarea
+          rows="3"
+          maxlength="500"
+          placeholder="Se guarda en el sistema; no se publica en blockchain."
+          [(ngModel)]="motivo"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-content-end gap-2">
+        <button
+          type="button"
+          pButton
+          label="Cancelar"
+          [text]="true"
+          [disabled]="enviando"
+          (click)="accionVisible = false"
+        ></button>
+        <button
+          type="button"
+          pButton
+          [icon]="accion === 'anular' ? 'pi pi-ban' : 'pi pi-replay'"
+          [label]="accion === 'anular' ? 'Anular certificado' : 'Reeditar certificado'"
+          [severity]="accion === 'anular' ? 'danger' : 'warn'"
+          [loading]="enviando"
+          [disabled]="!motivo.trim()"
+          (click)="confirmarAccion()"
+        ></button>
+      </div>
+    </div>
+  }
+</p-dialog>

@@ -75,7 +75,14 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'estadisticas-certificados',
+        path: 'certificaciones',
+        loadChildren: () =>
+          import('./pages/certificaciones/certificaciones.route').then(
+            (m) => m.CERTIFICACIONES_ROUTES
+          ),
+      },
+      {
+        path: 'dashboard-certificaciones',
         loadChildren: () =>
           import('./pages/estadisticas-certificados/estadisticas-certificados.route').then(
             (m) => m.ESTADISTICAS_CERTIFICADOS_ROUTES
