@@ -262,14 +262,34 @@
           </li>
 
           <li class="w-6 text-center mt-3">
-            <div class="flex flex-column align-items-center justify-content-center" title="Pendiente: aun no existe la pagina (la esta armando el equipo de LMS)">
+            <div class="flex flex-column align-items-center justify-content-center" title="Gestión de certificados: buscar, ver, anular, reemitir y reintentar el registro en blockchain">
               <a
-                class="menu-item-btn inline-flex align-items-center justify-content-center border-2 border-gray-600 text-gray-500 opacity-60"
-                style="width: 60px; height: 60px; border-radius: 10px; cursor: not-allowed"
+                pRipple
+                routerLink="/certificaciones"
+                routerLinkActive="active-menu-item"
+                [routerLinkActiveOptions]="{ exact: false }"
+                class="menu-item-btn cursor-pointer inline-flex align-items-center justify-content-center border-2 hover:bg-gray-700 active:bg-gray-400 text-gray-200 hover:text-gray-100 transition-colors transition-duration-150"
+                style="width: 60px; height: 60px; border-radius: 10px"
               >
                 <i class="pi pi-check-circle text-2xl"></i>
               </a>
-              <span class="mt-2 text-gray-500 font-medium text-sm">Certificaciones</span>
+              <span class="mt-2 text-gray-200 font-medium text-sm">Certificaciones</span>
+            </div>
+          </li>
+
+          <li class="w-6 text-center mt-3">
+            <div class="flex flex-column align-items-center justify-content-center" title="Estadísticas de certificados y avance de los alumnos">
+              <a
+                pRipple
+                routerLink="/dashboard-certificaciones"
+                routerLinkActive="active-menu-item"
+                [routerLinkActiveOptions]="{ exact: false }"
+                class="menu-item-btn cursor-pointer inline-flex align-items-center justify-content-center border-2 hover:bg-gray-700 active:bg-gray-400 text-gray-200 hover:text-gray-100 transition-colors transition-duration-150"
+                style="width: 60px; height: 60px; border-radius: 10px"
+              >
+                <i class="pi pi-chart-bar text-2xl"></i>
+              </a>
+              <span class="mt-2 text-gray-200 font-medium text-sm">Dashboard</span>
             </div>
           </li>
 
